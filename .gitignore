@@ -1,0 +1,14 @@
+node_modules/
+release/
+artifacts/
+.cache/
+.tmp/
+dist/
+out/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+*.kfvault
+*.keyforge

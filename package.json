@@ -1,0 +1,63 @@
+{
+  "name": "keyforge-vault",
+  "version": "1.0.0",
+  "description": "A premium offline password generator and encrypted vault by Bytewerk Studio.",
+  "main": "src/main/main.js",
+  "author": "Bytewerk Studio",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis",
+    "dist": "electron-builder --win nsis --publish never",
+    "pack": "electron-builder --dir",
+    "lint": "node scripts/validate-project.js",
+    "smoke": "electron scripts/smoke-electron.js"
+  },
+  "build": {
+    "appId": "studio.bytewerk.keyforgevault",
+    "productName": "KeyForge Vault",
+    "electronDist": "node_modules/electron/dist",
+    "copyright": "Copyright © 2026 Bytewerk Studio",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "LICENSE.txt",
+      "README.md"
+    ],
+    "extraMetadata": {
+      "main": "src/main/main.js"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "KeyForge-Vault-Setup-${version}.${ext}",
+      "icon": "build/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KeyForge Vault",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "license": "LICENSE.txt"
+    }
+  },
+  "devDependencies": {
+    "electron": "^42.3.3",
+    "electron-builder": "^26.0.12"
+  }
+}

@@ -1,0 +1,18 @@
+KeyForge Vault
+Commercial Software License
+
+Copyright (c) 2026 Bytewerk Studio. All rights reserved.
+
+This software is provided as a commercial desktop application. You may install and use
+one copy per purchased license unless Bytewerk Studio grants different terms in writing.
+
+You may not redistribute, resell, sublicense, reverse engineer, or publish modified
+copies of this software without written permission from Bytewerk Studio.
+
+The software is provided without warranty of any kind. Bytewerk Studio is not liable
+for lost passwords, lost vault files, forgotten master passwords, business interruption,
+or other damages arising from use of the software.
+
+Users are responsible for keeping secure backups of their encrypted vault files and
+remembering their master passwords. Bytewerk Studio cannot recover encrypted vaults
+without the correct master password.

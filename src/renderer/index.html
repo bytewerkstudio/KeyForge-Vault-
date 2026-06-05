@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KeyForge Vault</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+
+    <main id="lockScreen" class="lock-screen">
+      <section class="brand-panel" aria-label="KeyForge Vault">
+        <div class="brand-mark" aria-hidden="true">
+          <span>KF</span>
+        </div>
+        <p class="eyebrow">Bytewerk Studio</p>
+        <h1>KeyForge Vault</h1>
+        <p class="brand-copy">
+          Offline password generation, encrypted storage, and portable vault files for
+          Windows.
+        </p>
+        <div class="trust-grid">
+          <div>
+            <strong>AES-256-GCM</strong>
+            <span>Authenticated vault encryption</span>
+          </div>
+          <div>
+            <strong>Portable Files</strong>
+            <span>Save on PC, USB, or external drives</span>
+          </div>
+          <div>
+            <strong>No Account</strong>
+            <span>Local vaults, no cloud dependency</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="unlock-panel" aria-label="Vault access">
+        <div class="tab-row" role="tablist" aria-label="Vault mode">
+          <button class="tab-button active" id="openTab" type="button" data-mode="open">
+            Open Vault
+          </button>
+          <button class="tab-button" id="createTab" type="button" data-mode="create">
+            New Vault
+          </button>
+        </div>
+
+        <form id="openVaultForm" class="access-form">
+          <div class="form-header">
+            <h2>Open your vault</h2>
+            <p>Select a `.kfvault` file and unlock it with the master password.</p>
+          </div>
+
+          <label class="field-label" for="openVaultPath">Vault file</label>
+          <div class="path-picker">
+            <input id="openVaultPath" name="openVaultPath" type="text" autocomplete="off" />
+            <button id="browseOpenVault" class="secondary-button" type="button">Browse</button>
+          </div>
+
+          <label class="field-label" for="openMasterPassword">Master password</label>
+          <input
+            id="openMasterPassword"
+            name="openMasterPassword"
+            type="password"
+            autocomplete="current-password"
+            minlength="12"
+          />
+
+          <button class="primary-button full" type="submit">Unlock Vault</button>
+        </form>
+
+        <form id="createVaultForm" class="access-form hidden">
+          <div class="form-header">
+            <h2>Create a vault</h2>
+            <p>The file can live anywhere you choose and stays encrypted at rest.</p>
+          </div>
+
+          <label class="field-label" for="newVaultName">Vault name</label>
+          <input id="newVaultName" name="newVaultName" type="text" value="My KeyForge Vault" />
+
+          <label class="field-label" for="createVaultPath">Save location</label>
+          <div class="path-picker">
+            <input id="createVaultPath" name="createVaultPath" type="text" autocomplete="off" />
+            <button id="browseCreateVault" class="secondary-button" type="button">Browse</button>
+          </div>
+
+          <div class="field-grid">
+            <div>
+              <label class="field-label" for="newMasterPassword">Master password</label>
+              <input
+                id="newMasterPassword"
+                name="newMasterPassword"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+              />
+            </div>
+            <div>
+              <label class="field-label" for="confirmMasterPassword">Confirm</label>
+              <input
+                id="confirmMasterPassword"
+                name="confirmMasterPassword"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+              />
+            </div>
+          </div>
+
+          <label class="field-label" for="masterHint">Password hint</label>
+          <input id="masterHint" name="masterHint" type="text" maxlength="220" />
+
+          <button class="primary-button full" type="submit">Create Vault</button>
+        </form>
+      </section>
+    </main>
+
+    <main id="appShell" class="app-shell hidden">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="mini-mark" aria-hidden="true">KF</div>
+          <div>
+            <strong>KeyForge Vault</strong>
+            <span>Bytewerk Studio</span>
+          </div>
+        </div>
+
+        <nav class="nav-stack" aria-label="Primary">
+          <button class="nav-button active" type="button" data-view="dashboard">Dashboard</button>
+          <button class="nav-button" type="button" data-view="generator">Generator</button>
+          <button class="nav-button" type="button" data-view="vault">Vault</button>
+          <button class="nav-button" type="button" data-view="audit">Audit</button>
+          <button class="nav-button" type="button" data-view="settings">Settings</button>
+        </nav>
+
+        <div class="vault-card">
+          <span class="small-label">Vault file</span>
+          <p id="vaultPathLabel">No vault open</p>
+          <button id="copyVaultPath" class="tiny-button" type="button">Copy Path</button>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Local encrypted vault</p>
+            <h2 id="viewTitle">Dashboard</h2>
+          </div>
+          <div class="topbar-actions">
+            <button id="saveVaultCopy" class="secondary-button" type="button">Save Copy</button>
+            <button id="lockVault" class="danger-button" type="button">Lock</button>
+          </div>
+        </header>
+
+        <section id="dashboardView" class="view active-view">
+          <div class="metric-grid">
+            <article class="metric-card">
+              <span>Total items</span>
+              <strong id="totalItemsMetric">0</strong>
+            </article>
+            <article class="metric-card">
+              <span>Weak passwords</span>
+              <strong id="weakMetric">0</strong>
+            </article>
+            <article class="metric-card">
+              <span>Reused passwords</span>
+              <strong id="reusedMetric">0</strong>
+            </article>
+            <article class="metric-card">
+              <span>Stale passwords</span>
+              <strong id="staleMetric">0</strong>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Quick generate</p>
+                  <h3>Fresh password</h3>
+                </div>
+                <button class="secondary-button" id="dashboardGenerate" type="button">Generate</button>
+              </div>
+              <div class="generated-row compact">
+                <input id="dashboardGeneratedPassword" type="text" readonly />
+                <button id="dashboardCopyGenerated" class="icon-button" type="button" title="Copy">
+                  Copy
+                </button>
+              </div>
+              <div class="strength-line">
+                <span id="dashboardStrengthLabel">Ready</span>
+                <div class="strength-track"><span id="dashboardStrengthFill"></span></div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Recent work</p>
+                  <h3>Recently updated</h3>
+                </div>
+                <button class="secondary-button" type="button" data-jump-view="vault">Open Vault</button>
+              </div>
+              <div id="recentList" class="compact-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="generatorView" class="view">
+          <div class="generator-layout">
+            <section class="panel generator-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Password generator</p>
+                  <h3>Choose a difficulty</h3>
+                </div>
+                <button id="generatePassword" class="primary-button" type="button">Generate</button>
+              </div>
+
+              <div class="preset-grid" id="presetGrid">
+                <button class="preset-card" type="button" data-preset="easy">
+                  <strong>Easy</strong>
+                  <span>12 characters, readable</span>
+                </button>
+                <button class="preset-card" type="button" data-preset="balanced">
+                  <strong>Balanced</strong>
+                  <span>16 characters, daily use</span>
+                </button>
+                <button class="preset-card active" type="button" data-preset="strong">
+                  <strong>Strong</strong>
+                  <span>20 characters, symbols</span>
+                </button>
+                <button class="preset-card" type="button" data-preset="fortress">
+                  <strong>Fortress</strong>
+                  <span>28 characters, high entropy</span>
+                </button>
+                <button class="preset-card" type="button" data-preset="custom">
+                  <strong>Custom</strong>
+                  <span>Fine tune every option</span>
+                </button>
+              </div>
+
+              <div class="control-grid">
+                <label>
+                  Length
+                  <input id="passwordLength" type="range" min="8" max="64" value="20" />
+                  <span id="passwordLengthValue">20</span>
+                </label>
+                <label class="check-row">
+                  <input id="useLowercase" type="checkbox" checked />
+                  Lowercase
+                </label>
+                <label class="check-row">
+                  <input id="useUppercase" type="checkbox" checked />
+                  Uppercase
+                </label>
+                <label class="check-row">
+                  <input id="useNumbers" type="checkbox" checked />
+                  Numbers
+                </label>
+                <label class="check-row">
+                  <input id="useSymbols" type="checkbox" checked />
+                  Symbols
+                </label>
+                <label class="check-row">
+                  <input id="avoidAmbiguous" type="checkbox" checked />
+                  Avoid ambiguous
+                </label>
+              </div>
+            </section>
+
+            <section class="panel result-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Generated result</p>
+                  <h3>Ready to store</h3>
+                </div>
+                <button id="copyGenerated" class="secondary-button" type="button">Copy</button>
+              </div>
+              <div class="generated-row">
+                <input id="generatedPassword" type="text" readonly />
+              </div>
+              <div class="strength-line">
+                <span id="strengthLabel">Strength pending</span>
+                <div class="strength-track"><span id="strengthFill"></span></div>
+              </div>
+              <div class="result-actions">
+                <button id="saveGenerated" class="primary-button" type="button">Save as Login</button>
+                <button id="refreshGenerated" class="secondary-button" type="button">Regenerate</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="vaultView" class="view">
+          <div class="vault-layout">
+            <section class="panel list-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Stored entries</p>
+                  <h3>Passwords</h3>
+                </div>
+                <button id="newRecord" class="primary-button" type="button">New</button>
+              </div>
+              <div class="filter-row">
+                <input id="recordSearch" type="search" placeholder="Search title, user, URL, tag" />
+                <select id="categoryFilter" aria-label="Category filter">
+                  <option value="all">All</option>
+                  <option value="Personal">Personal</option>
+                  <option value="Work">Work</option>
+                  <option value="Finance">Finance</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Servers">Servers</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div id="recordList" class="record-list"></div>
+            </section>
+
+            <section class="panel detail-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Entry details</p>
+                  <h3 id="detailTitle">Select an entry</h3>
+                </div>
+                <button id="deleteRecord" class="danger-button hidden" type="button">Delete</button>
+              </div>
+
+              <form id="recordForm" class="record-form muted-form">
+                <div class="field-grid">
+                  <div>
+                    <label class="field-label" for="recordTitle">Title</label>
+                    <input id="recordTitle" type="text" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="recordCategory">Category</label>
+                    <select id="recordCategory">
+                      <option>Personal</option>
+                      <option>Work</option>
+                      <option>Finance</option>
+                      <option>Shopping</option>
+                      <option>Servers</option>
+                      <option>Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field-grid">
+                  <div>
+                    <label class="field-label" for="recordUsername">Username</label>
+                    <input id="recordUsername" type="text" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="recordUrl">Website</label>
+                    <input id="recordUrl" type="url" />
+                  </div>
+                </div>
+
+                <label class="field-label" for="recordPassword">Password</label>
+                <div class="password-field">
+                  <input id="recordPassword" type="password" />
+                  <button id="toggleRecordPassword" class="icon-button" type="button">Show</button>
+                  <button id="copyRecordPassword" class="icon-button" type="button">Copy</button>
+                </div>
+
+                <label class="field-label" for="recordTags">Tags</label>
+                <input id="recordTags" type="text" placeholder="client, admin, billing" />
+
+                <label class="field-label" for="recordNotes">Notes</label>
+                <textarea id="recordNotes" rows="5"></textarea>
+
+                <label class="favorite-row">
+                  <input id="recordFavorite" type="checkbox" />
+                  Favorite
+                </label>
+
+                <div class="detail-strength">
+                  <span id="recordStrengthLabel">No password selected</span>
+                  <div class="strength-track"><span id="recordStrengthFill"></span></div>
+                </div>
+
+                <div class="form-actions">
+                  <button id="saveRecord" class="primary-button" type="submit">Save Entry</button>
+                  <button id="duplicateRecord" class="secondary-button hidden" type="button">
+                    Duplicate
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        <section id="auditView" class="view">
+          <div class="audit-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Security audit</p>
+                  <h3>Vault health</h3>
+                </div>
+                <button id="refreshAudit" class="secondary-button" type="button">Refresh</button>
+              </div>
+              <div id="auditSummary" class="audit-summary"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Action list</p>
+                  <h3>Items to review</h3>
+                </div>
+              </div>
+              <div id="auditList" class="audit-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="settingsView" class="view">
+          <div class="settings-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Vault settings</p>
+                  <h3>Security behavior</h3>
+                </div>
+                <button id="saveSettings" class="primary-button" type="button">Save</button>
+              </div>
+
+              <div class="field-grid">
+                <div>
+                  <label class="field-label" for="autoLockMinutes">Auto-lock minutes</label>
+                  <input id="autoLockMinutes" type="number" min="1" max="120" />
+                </div>
+                <div>
+                  <label class="field-label" for="clipboardClearSeconds">Clipboard clear seconds</label>
+                  <input id="clipboardClearSeconds" type="number" min="5" max="120" />
+                </div>
+              </div>
+
+              <div class="field-grid">
+                <div>
+                  <label class="field-label" for="auditStaleDays">Stale after days</label>
+                  <input id="auditStaleDays" type="number" min="30" max="730" />
+                </div>
+                <div>
+                  <label class="field-label" for="defaultCategory">Default category</label>
+                  <select id="defaultCategory">
+                    <option>Personal</option>
+                    <option>Work</option>
+                    <option>Finance</option>
+                    <option>Shopping</option>
+                    <option>Servers</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Master password</p>
+                  <h3>Rotate encryption key</h3>
+                </div>
+              </div>
+              <form id="masterPasswordForm" class="record-form">
+                <label class="field-label" for="currentMasterPassword">Current password</label>
+                <input id="currentMasterPassword" type="password" autocomplete="current-password" />
+
+                <div class="field-grid">
+                  <div>
+                    <label class="field-label" for="nextMasterPassword">New password</label>
+                    <input id="nextMasterPassword" type="password" autocomplete="new-password" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="repeatNextMasterPassword">Confirm</label>
+                    <input id="repeatNextMasterPassword" type="password" autocomplete="new-password" />
+                  </div>
+                </div>
+
+                <button class="danger-button" type="submit">Change Master Password</button>
+              </form>
+            </section>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>
